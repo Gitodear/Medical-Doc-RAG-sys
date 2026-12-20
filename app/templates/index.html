@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>RAG Chatbot</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #0f172a;
+        color: white;
+        margin: 0;
+        padding: 0;
+    }
+
+    .container {
+        width: 60%;
+        margin: auto;
+        margin-top: 40px;
+    }
+
+    h2 {
+        text-align: center;
+        color: #38bdf8;
+    }
+
+    .chat-box {
+        background: #1e293b;
+        padding: 15px;
+        border-radius: 10px;
+        height: 400px;
+        overflow-y: auto;
+        margin-bottom: 15px;
+    }
+
+    .message {
+        margin: 10px 0;
+        padding: 10px;
+        border-radius: 8px;
+        max-width: 80%;
+    }
+
+    .user {
+        background: #2563eb;
+        text-align: right;
+        margin-left: auto;
+    }
+
+    .assistant {
+        background: #334155;
+        text-align: left;
+        margin-right: auto;
+    }
+
+    form {
+        display: flex;
+    }
+
+    input {
+        flex: 1;
+        padding: 10px;
+        border-radius: 5px;
+        border: none;
+        outline: none;
+    }
+
+    button {
+        padding: 10px 15px;
+        border: none;
+        background: #38bdf8;
+        color: black;
+        border-radius: 5px;
+        margin-left: 5px;
+        cursor: pointer;
+    }
+
+    button:hover {
+        background: #0ea5e9;
+    }
+
+    .clear-btn {
+        display: block;
+        text-align: center;
+        margin-top: 10px;
+        color: #f87171;
+        text-decoration: none;
+    }
+
+    .error {
+        color: red;
+        text-align: center;
+    }
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+    <h2>🤖 RAG Chatbot</h2>
+
+<div class="chat-box" id="chatBox">
+    {% for msg in messages %}
+        <div class="message {{ msg.role }}">
+            <b>{{ msg.role }}:</b><br>
+            {{ msg.content | nl2br }}
+        </div>
+    {% endfor %}
+</div>
+
+{% if error %}
+    <p class="error">{{ error }}</p>
+{% endif %}
+
+<form method="POST" onsubmit="showLoading()">
+    <input type="text" name="prompt" id="prompt" placeholder="Ask something..." required>
+    <button type="submit">Send</button>
+</form>
+
+<a href="/clear" class="clear-btn">🗑 Clear Chat</a>
+
+</div>
+
+<script>
+    const chatBox = document.getElementById("chatBox");
+
+    // Auto scroll
+    if (chatBox) {
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    // Loading indicator
+    function showLoading() {
+        const chatBox = document.getElementById("chatBox");
+
+        const loadingDiv = document.createElement("div");
+        loadingDiv.className = "message assistant";
+        loadingDiv.innerHTML = "<i>Typing...</i>";
+
+        chatBox.appendChild(loadingDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+</script>
+
+</body>
+</html>
