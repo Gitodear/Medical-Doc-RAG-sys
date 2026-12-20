@@ -6,7 +6,7 @@ A Retrieval-Augmented Generation (RAG) web chatbot for medical Q&A, built with F
 
 - **Grounded Medical Q&A**: Retrieves the top `k=3` most relevant document chunks from FAISS and instructs the LLM to answer strictly from the provided context — responding *"I don't know."* when the answer is not found.
 - **Ready-to-Run Vector Store**: Includes a pre-built FAISS index under `vectorstore/db_faiss/` so you can start querying immediately, plus a reusable ingestion pipeline (`app/components/dataloader.py`) for indexing new or updated PDFs.
-- **Web Chat Interface**: Dark-themed Flask chat UI with session-based conversation history, loading indicator, HTML-escaped message rendering, and a one-click chat reset (`/clear`).
+- **Interactive MED-BOT UI**: Dark clinical-futuristic Flask chat interface featuring an animated SVG robot (**MED-BOT**) with live visual states — **Idle** (gentle hover, blinking, mouse eye tracking), **Listening** (head tilt while typing), **Thinking** (scanning visor laser, spinning neural ring, floating thought cloud, and multi-step RAG progress text), and **Speaking** (5-bar LED voice equalizer mouth and adaptive typewriter answer reveal). Supports clickable starter medical questions, AJAX `POST /ask` & `POST /clear` (no full-page reloads), and safe XSS-escaped rendering.
 - **Logging & Error Handling**: Centralized daily file and console logging (`logs/log_YYYY-MM-DD.log`) and structured `CustomException` tracebacks anchored to the project root.
 
 ## Tech Stack
@@ -29,17 +29,17 @@ A Retrieval-Augmented Generation (RAG) web chatbot for medical Q&A, built with F
 4. Persists the resulting index to `vectorstore/db_faiss/`.
 
 ### 2. Query Pipeline (`app/components/rag.py`)
-1. Accepts a user question from the Flask chat form (`POST /`).
+1. Accepts a user question asynchronously via `POST /ask` (with `POST /` form fallback) while **MED-BOT** displays live thinking status updates.
 2. Runs similarity search against the FAISS vector store to fetch the top `k=3` relevant chunks.
 3. Injects the retrieved context and question into a grounded `PromptTemplate`.
-4. Queries the Groq LLM (`temperature=0.3`, `max_tokens=1024`) and returns the answer to the browser session.
+4. Queries the Groq LLM (`temperature=0.3`, `max_tokens=1024`) and returns the answer for MED-BOT to reveal in the chat session.
 
 ## Project Structure
 
 ```text
 Medical-Doc-RAG-sys/
 ├── app/
-│   ├── application.py            # Flask web server, routes (/ and /clear), session & nl2br filter
+│   ├── application.py            # Flask web server, routes (/, /ask, /clear), session & nl2br filter
 │   ├── common/
 │   │   ├── custom_exception.py   # Structured exception formatting
 │   │   └── logger.py             # Daily file + console logger (logs/)
@@ -52,8 +52,11 @@ Medical-Doc-RAG-sys/
 │   │   └── vector_store.py       # FAISS save/load helpers
 │   ├── config/
 │   │   └── config.py             # Env loading, paths, model & chunking config
+│   ├── static/
+│   │   ├── app.js                # MED-BOT state machine, eye tracking, AJAX chat & typewriter
+│   │   └── style.css             # Clinical-futuristic layout & SVG robot animations
 │   └── templates/
-│       └── index.html            # Chat UI template
+│       └── index.html            # MED-BOT animated robot UI template
 ├── data/
 │   └── The_GALE_ENCYCLOPEDIA_of_MEDICINE_SECOND.pdf
 ├── vectorstore/

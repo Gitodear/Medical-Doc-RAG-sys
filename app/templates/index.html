@@ -1,147 +1,231 @@
 <!DOCTYPE html>
-
-<html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>RAG Chatbot</title>
-
-<style>
-    body {
-        font-family: Arial, sans-serif;
-        background: #0f172a;
-        color: white;
-        margin: 0;
-        padding: 0;
-    }
-
-    .container {
-        width: 60%;
-        margin: auto;
-        margin-top: 40px;
-    }
-
-    h2 {
-        text-align: center;
-        color: #38bdf8;
-    }
-
-    .chat-box {
-        background: #1e293b;
-        padding: 15px;
-        border-radius: 10px;
-        height: 400px;
-        overflow-y: auto;
-        margin-bottom: 15px;
-    }
-
-    .message {
-        margin: 10px 0;
-        padding: 10px;
-        border-radius: 8px;
-        max-width: 80%;
-    }
-
-    .user {
-        background: #2563eb;
-        text-align: right;
-        margin-left: auto;
-    }
-
-    .assistant {
-        background: #334155;
-        text-align: left;
-        margin-right: auto;
-    }
-
-    form {
-        display: flex;
-    }
-
-    input {
-        flex: 1;
-        padding: 10px;
-        border-radius: 5px;
-        border: none;
-        outline: none;
-    }
-
-    button {
-        padding: 10px 15px;
-        border: none;
-        background: #38bdf8;
-        color: black;
-        border-radius: 5px;
-        margin-left: 5px;
-        cursor: pointer;
-    }
-
-    button:hover {
-        background: #0ea5e9;
-    }
-
-    .clear-btn {
-        display: block;
-        text-align: center;
-        margin-top: 10px;
-        color: #f87171;
-        text-decoration: none;
-    }
-
-    .error {
-        color: red;
-        text-align: center;
-    }
-</style>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MED-BOT · Medical Doc RAG</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-
 <body>
 
-<div class="container">
-    <h2>🤖 RAG Chatbot</h2>
-
-<div class="chat-box" id="chatBox">
-    {% for msg in messages %}
-        <div class="message {{ msg.role }}">
-            <b>{{ msg.role }}:</b><br>
-            {{ msg.content | nl2br }}
+<main class="app-shell">
+    <!-- Left: Interactive Robot Stage -->
+    <aside class="robot-panel" id="robotStage" data-state="idle" aria-label="MED-BOT status panel">
+        <div class="robot-header">
+            <div class="robot-brand">
+                <div class="brand-cross" aria-hidden="true">+</div>
+                <span class="robot-name">MED-BOT</span>
+            </div>
+            <span class="rag-badge">RAG · FAISS</span>
         </div>
-    {% endfor %}
-</div>
 
-{% if error %}
-    <p class="error">{{ error }}</p>
-{% endif %}
+        <div class="robot-stage-visual">
+            <div class="stage-glow"></div>
+            <div class="neural-ring"></div>
+            <div class="neural-ring neural-ring--dashed"></div>
 
-<form method="POST" onsubmit="showLoading()">
-    <input type="text" name="prompt" id="prompt" placeholder="Ask something..." required>
-    <button type="submit">Send</button>
-</form>
+            <!-- Floating Thought Cloud (shown when thinking) -->
+            <div class="thought-cloud" aria-hidden="true">
+                <div class="thought-bubble-main">
+                    <span class="thought-dot"></span>
+                    <span class="thought-dot"></span>
+                    <span class="thought-dot"></span>
+                </div>
+                <span class="thought-trail thought-trail--md"></span>
+                <span class="thought-trail thought-trail--sm"></span>
+            </div>
 
-<a href="/clear" class="clear-btn">🗑 Clear Chat</a>
+            <!-- Animated SVG Medical Robot -->
+            <svg id="medbotSvg" viewBox="0 0 220 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Animated MED-BOT assistant">
+                <defs>
+                    <linearGradient id="headGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#e2e8f0" />
+                        <stop offset="48%" stop-color="#94a3b8" />
+                        <stop offset="100%" stop-color="#475569" />
+                    </linearGradient>
+                    <linearGradient id="bodyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#334155" />
+                        <stop offset="100%" stop-color="#0f172a" />
+                    </linearGradient>
+                    <linearGradient id="visorGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#0b1220" />
+                        <stop offset="100%" stop-color="#111d34" />
+                    </linearGradient>
+                    <linearGradient id="scanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#fbbf24" stop-opacity="0" />
+                        <stop offset="50%" stop-color="#fbbf24" stop-opacity="0.95" />
+                        <stop offset="100%" stop-color="#fbbf24" stop-opacity="0" />
+                    </linearGradient>
+                    <clipPath id="visorClip">
+                        <rect x="60" y="76" width="100" height="58" rx="20" />
+                    </clipPath>
+                </defs>
 
-</div>
+                <!-- Torso / Collar -->
+                <g class="robot-body">
+                    <rect x="94" y="152" width="32" height="16" rx="6" fill="#334155" />
+                    <path d="M58 214 C58 180 78 164 110 164 C142 164 162 180 162 214 L158 226 C158 232 153 236 147 236 L73 236 C67 236 62 232 62 226 Z" fill="url(#bodyGrad)" stroke="#475569" stroke-width="2" />
+                    <!-- Shoulder accents -->
+                    <path d="M68 188 Q82 176 96 178" fill="none" stroke="rgba(148,163,184,0.3)" stroke-width="2.5" stroke-linecap="round" />
+                    <path d="M152 188 Q138 176 124 178" fill="none" stroke="rgba(148,163,184,0.3)" stroke-width="2.5" stroke-linecap="round" />
+                    <!-- Chest core badge -->
+                    <circle cx="110" cy="198" r="14" fill="#0b1220" stroke="#475569" stroke-width="2" />
+                    <circle class="chest-core" cx="110" cy="198" r="6" />
+                </g>
 
-<script>
-    const chatBox = document.getElementById("chatBox");
+                <!-- Articulated Head -->
+                <g class="robot-head">
+                    <!-- Antenna -->
+                    <line x1="110" y1="50" x2="110" y2="28" stroke="#94a3b8" stroke-width="4.5" stroke-linecap="round" />
+                    <circle class="antenna-orb" cx="110" cy="22" r="8.5" />
+                    <circle cx="107.5" cy="19.5" r="2.2" fill="rgba(255,255,255,0.65)" />
 
-    // Auto scroll
-    if (chatBox) {
-        chatBox.scrollTop = chatBox.scrollHeight;
-    }
+                    <!-- Side Ear Sensors -->
+                    <rect x="33" y="88" width="16" height="36" rx="7" fill="#334155" stroke="#64748b" stroke-width="1.5" />
+                    <rect class="ear-light" x="37" y="96" width="5" height="20" rx="2.5" />
+                    <rect x="171" y="88" width="16" height="36" rx="7" fill="#334155" stroke="#64748b" stroke-width="1.5" />
+                    <rect class="ear-light" x="178" y="96" width="5" height="20" rx="2.5" />
 
-    // Loading indicator
-    function showLoading() {
-        const chatBox = document.getElementById("chatBox");
+                    <!-- Main Helmet -->
+                    <rect x="46" y="48" width="128" height="106" rx="38" fill="url(#headGrad)" stroke="#cbd5e1" stroke-opacity="0.35" stroke-width="2" />
+                    <!-- Specular highlight -->
+                    <path d="M72 58 Q110 50 148 58" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3" stroke-linecap="round" />
 
-        const loadingDiv = document.createElement("div");
-        loadingDiv.className = "message assistant";
-        loadingDiv.innerHTML = "<i>Typing...</i>";
+                    <!-- Medical cross emblem on forehead -->
+                    <g fill="#0f172a" opacity="0.65">
+                        <rect x="107" y="57" width="6" height="14" rx="1.5" />
+                        <rect x="103" y="61" width="14" height="6" rx="1.5" />
+                    </g>
 
-        chatBox.appendChild(loadingDiv);
-        chatBox.scrollTop = chatBox.scrollHeight;
-    }
-</script>
+                    <!-- Dark Glass Visor -->
+                    <rect x="60" y="76" width="100" height="58" rx="20" fill="url(#visorGrad)" stroke="#334155" stroke-width="2" />
+                    <!-- Visor reflection -->
+                    <path d="M72 84 Q94 79 116 83" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="2.5" stroke-linecap="round" />
 
+                    <!-- Visor Scan Beam (visible during thinking) -->
+                    <g clip-path="url(#visorClip)">
+                        <rect class="scan-beam" x="98" y="76" width="24" height="58" fill="url(#scanGrad)" />
+                    </g>
+
+                    <!-- Left Eye -->
+                    <g class="eye-group">
+                        <circle class="robot-eye-glow" cx="89" cy="100" r="9.5" />
+                        <circle class="robot-pupil" cx="89" cy="100" r="3.6" />
+                        <circle cx="86" cy="96.5" r="2" fill="rgba(255,255,255,0.75)" />
+                    </g>
+
+                    <!-- Right Eye -->
+                    <g class="eye-group">
+                        <circle class="robot-eye-glow" cx="131" cy="100" r="9.5" />
+                        <circle class="robot-pupil" cx="131" cy="100" r="3.6" />
+                        <circle cx="128" cy="96.5" r="2" fill="rgba(255,255,255,0.75)" />
+                    </g>
+
+                    <!-- Mouth: Friendly Smile (idle / listening) -->
+                    <path class="mouth-smile" d="M98 119 Q110 127 122 119" fill="none" stroke-width="3.2" stroke-linecap="round" />
+
+                    <!-- Mouth: Thinking scanner line -->
+                    <line class="mouth-think-line" x1="94" y1="121" x2="126" y2="121" stroke-width="3" stroke-linecap="round" />
+
+                    <!-- Mouth: Voice Equalizer Bars (speaking) -->
+                    <g class="mouth-eq">
+                        <rect class="eq-bar" x="94" y="114" width="4.5" height="14" rx="2.25" />
+                        <rect class="eq-bar" x="101" y="114" width="4.5" height="14" rx="2.25" />
+                        <rect class="eq-bar" x="108" y="114" width="4.5" height="14" rx="2.25" />
+                        <rect class="eq-bar" x="115" y="114" width="4.5" height="14" rx="2.25" />
+                        <rect class="eq-bar" x="122" y="114" width="4.5" height="14" rx="2.25" />
+                    </g>
+                </g>
+            </svg>
+
+            <div class="pedestal"></div>
+        </div>
+
+        <div class="robot-footer">
+            <div class="status-pill" role="status" aria-live="polite">
+                <span class="status-dot"></span>
+                <span id="statusText">Online &amp; Ready</span>
+            </div>
+            <div class="robot-thought" id="robotThought">
+                Ask me anything from The Gale Encyclopedia of Medicine.
+            </div>
+            <p class="robot-caption">Answers strictly grounded in retrieved PDF passages</p>
+        </div>
+    </aside>
+
+    <!-- Right: Chat Terminal -->
+    <section class="chat-panel" aria-label="Chat conversation">
+        <header class="chat-header">
+            <div class="chat-title-wrap">
+                <h1>Medical Doc RAG</h1>
+                <p class="chat-subtitle">The Gale Encyclopedia of Medicine · 2nd Edition</p>
+            </div>
+            <a href="/clear" id="clearBtn" class="clear-btn">Clear Chat</a>
+        </header>
+
+        <div class="chat-box" id="chatBox">
+            {% if messages %}
+                {% for msg in messages %}
+                    <div class="message-row {{ msg.role }}">
+                        {% if msg.role == 'assistant' %}
+                            <div class="mini-avatar" aria-hidden="true">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="4" y="7" width="16" height="12" rx="4"></rect>
+                                    <path d="M12 3v4"></path>
+                                    <circle cx="9.5" cy="13" r="1" fill="currentColor"></circle>
+                                    <circle cx="14.5" cy="13" r="1" fill="currentColor"></circle>
+                                </svg>
+                            </div>
+                        {% endif %}
+                        <div class="message {{ msg.role }}">
+                            <div class="message-label">{{ 'You' if msg.role == 'user' else 'MED-BOT' }}</div>
+                            <div class="message-body">{{ msg.content | nl2br }}</div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="welcome-card" id="welcomeCard">
+                    <div class="welcome-title">Hi, I'm MED-BOT</div>
+                    <p class="welcome-desc">
+                        Ask me any medical question. I'll search The Gale Encyclopedia of Medicine, think through the best matching passages, and answer strictly from the text.
+                    </p>
+                    <div class="suggestion-grid">
+                        <button type="button" class="suggestion-chip" data-prompt="What is asthma?">What is asthma?</button>
+                        <button type="button" class="suggestion-chip" data-prompt="What are the symptoms of diabetes?">What are the symptoms of diabetes?</button>
+                        <button type="button" class="suggestion-chip" data-prompt="What causes high blood pressure?">What causes high blood pressure?</button>
+                        <button type="button" class="suggestion-chip" data-prompt="How are migraines treated?">How are migraines treated?</button>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        {% if error %}
+            <p class="inline-error">{{ error }}</p>
+        {% endif %}
+
+        <form class="composer-form" id="chatForm" method="POST" action="/">
+            <div class="composer-input-wrap">
+                <input
+                    type="text"
+                    name="prompt"
+                    id="prompt"
+                    placeholder="Ask MED-BOT a medical question..."
+                    autocomplete="off"
+                    required
+                >
+            </div>
+            <button type="submit" id="sendBtn" class="send-btn">
+                <span>Send</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+            </button>
+        </form>
+        <p class="disclaimer-bar">For educational &amp; informational purposes only — not a substitute for professional medical advice.</p>
+    </section>
+</main>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>

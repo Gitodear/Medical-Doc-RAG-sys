@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, session, redirect, url_for
+from flask import Flask, render_template, request, session, redirect, url_for, jsonify
 from dotenv import load_dotenv
 from markupsafe import Markup, escape
 import os
@@ -69,9 +69,43 @@ def index():
         messages=session.get("messages", [])
     )
 
-@app.route("/clear")
+@app.route("/ask", methods=["POST"])
+def ask():
+    data = request.get_json(silent=True) or {}
+    user_input = (data.get("prompt") or request.form.get("prompt") or "").strip()
+
+    if not user_input:
+        return jsonify({"error": "Please enter a question."}), 400
+
+    messages = list(session.get("messages", []))
+    messages.append({
+        "role": "user",
+        "content": user_input
+    })
+
+    if qa_chain is None:
+        return jsonify({"error": "RAG not initialized"}), 503
+
+    try:
+        response = qa_chain.invoke({"query": user_input})
+        result = response.get("result", "No response")
+
+        messages.append({
+            "role": "assistant",
+            "content": result
+        })
+        session["messages"] = messages
+
+        return jsonify({"answer": result})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/clear", methods=["GET", "POST"])
 def clear():
     session.pop("messages", None)
+    if request.method == "POST" or "application/json" in request.headers.get("Accept", ""):
+        return jsonify({"cleared": True})
     return redirect(url_for("index"))
 
 if __name__ == "__main__":
